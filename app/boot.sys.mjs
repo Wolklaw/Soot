@@ -141,6 +141,137 @@ function markFx(win) {
   }
 }
 
+// ---- SparkOS look: live theme, no-slip, high contrast and reduced motion (Linux only) ----
+
+const DEFAULT_LOOK = Object.freeze({ theme: "dark", glitch: true, highContrast: false, animations: true });
+
+export const Look = {
+  current: { ...DEFAULT_LOOK },
+  applied: [],
+  _timer: null,
+  _stamp: undefined,
+  _busy: false,
+
+  _path() {
+    const xdg = Services.env.get("XDG_CONFIG_HOME");
+    const base = xdg || PathUtils.join(Services.dirsvc.get("Home", Ci.nsIFile).path, ".config");
+    return PathUtils.join(base, "spark", "appearance.json");
+  },
+
+  parse(text) {
+    let raw;
+    try { raw = JSON.parse(text); } catch (e) { return null; }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    return {
+      theme: raw.theme === "light" ? "light" : "dark",
+      glitch: typeof raw.glitch === "boolean" ? raw.glitch : true,
+      highContrast: typeof raw.high_contrast === "boolean" ? raw.high_contrast : false,
+      animations: typeof raw.animations === "boolean" ? raw.animations : true,
+    };
+  },
+
+  sheetsFor(look) {
+    const out = [];
+    if (look.highContrast) out.push(look.theme === "light" ? "hc-light" : "hc-dark");
+    else if (look.theme === "light") out.push("light");
+    if (!look.glitch || look.highContrast) out.push("calm");
+    if (!look.animations) out.push("motion");
+    return out;
+  },
+
+  mark(win) {
+    if (Services.appinfo.OS !== "Linux") return;
+    try {
+      const root = win.document.documentElement;
+      const calm = !this.current.glitch || this.current.highContrast;
+      if (calm) root.setAttribute("soot-look-calm", "");
+      else root.removeAttribute("soot-look-calm");
+      if (!this.current.animations) root.setAttribute("soot-look-motion", "");
+      else root.removeAttribute("soot-look-motion");
+    } catch (e) {}
+  },
+
+  _sheetURI(name) {
+    return Services.io.newURI("chrome://soot/content/look/" + name + ".css");
+  },
+
+  _apply(look, force) {
+    const prev = this.current;
+    const same = !force
+      && prev.theme === look.theme
+      && prev.glitch === look.glitch
+      && prev.highContrast === look.highContrast
+      && prev.animations === look.animations;
+    if (same) return;
+
+    const want = this.sheetsFor(look);
+    const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
+
+    let keep = 0;
+    while (keep < this.applied.length && keep < want.length && this.applied[keep] === want[keep]) keep++;
+    for (let i = this.applied.length - 1; i >= keep; i--) {
+      try {
+        const uri = this._sheetURI(this.applied[i]);
+        if (sss.sheetRegistered(uri, sss.USER_SHEET)) sss.unregisterSheet(uri, sss.USER_SHEET);
+      } catch (e) { console.error(e); }
+    }
+    const nextApplied = this.applied.slice(0, keep);
+    for (let i = keep; i < want.length; i++) {
+      try {
+        const uri = this._sheetURI(want[i]);
+        if (!sss.sheetRegistered(uri, sss.USER_SHEET)) sss.loadAndRegisterSheet(uri, sss.USER_SHEET);
+        nextApplied.push(want[i]);
+      } catch (e) { console.error(e); }
+    }
+
+    this.current = { ...look };
+    this.applied = nextApplied;
+    Services.prefs.setStringPref("soot.look.theme", look.theme);
+    Services.prefs.setBoolPref("soot.look.calm", !look.glitch || look.highContrast);
+    Services.prefs.setBoolPref("soot.look.motion", !look.animations);
+    for (const win of Services.wm.getEnumerator("navigator:browser")) this.mark(win);
+  },
+
+  async poll() {
+    if (this._busy) return;
+    this._busy = true;
+    try {
+      const path = this._path();
+      let info = null;
+      try { info = await IOUtils.stat(path); } catch (e) { info = null; }
+      const stamp = info ? `${info.lastModified}:${info.size}` : null;
+      if (stamp === this._stamp) return;
+      if (!info) {
+        this._stamp = null;
+        this._apply(DEFAULT_LOOK, false);
+        return;
+      }
+      let text;
+      try { text = await IOUtils.readUTF8(path); } catch (e) { return; }
+      const parsed = this.parse(text);
+      if (parsed) {
+        this._stamp = stamp;
+        this._apply(parsed, false);
+      }
+    } finally {
+      this._busy = false;
+    }
+  },
+
+  start() {
+    if (Services.appinfo.OS !== "Linux" || this._timer) return;
+    this._apply(DEFAULT_LOOK, true);
+    this.poll().catch(e => console.error(e));
+    const { setInterval, clearInterval } = timers();
+    this._timer = setInterval(() => { this.poll().catch(e => console.error(e)); }, 1000);
+    const onQuit = () => {
+      Services.obs.removeObserver(onQuit, "quit-application");
+      if (this._timer) { clearInterval(this._timer); this._timer = null; }
+    };
+    Services.obs.addObserver(onQuit, "quit-application");
+  },
+};
+
 // Soot's own pages get plain addresses: about:vault, about:clear, about:effects
 const PAGES = { vault: "vault", data: "clear", effects: "effects" };
 
@@ -472,6 +603,7 @@ export function start() {
   Services.obs.addObserver(() => { try { Vault.adopt(); } catch (e) { console.error(e); } }, "passwordmgr-crypto-login");
   once("final-ui-startup", () => {
     registerBranding(); addButtons();
+    try { Look.start(); } catch (e) { console.error(e); }
     try { if (Phone.enabled) Phone.listen(); } catch (e) { console.error(e); }
     debrand(false).catch(e => console.error(e));     // only does work after an engine update
   });
@@ -479,6 +611,7 @@ export function start() {
   Services.obs.addObserver(win => {
     brandWindow(win);
     markFx(win);
+    Look.mark(win);
   }, "browser-delayed-startup-finished");
 
   Services.prefs.addObserver("soot.effects.", () => {
