@@ -12,6 +12,8 @@
   --wn-muted: #6f9f98;
   --wn-dim: #3b6460;
   --wn-accent: #3de8c8;
+  --wn-accent-hover: #74f2da;
+  --wn-accent-active: #2bc4a8;
   --wn-on-accent: #02130f;
   --wn-pink: #ff4d8d;
   --ch-a: #ff2e88;
@@ -34,8 +36,8 @@
   --panel-border-radius: 3px !important;
   --arrowpanel-menuitem-border-radius: 3px !important;
   --color-accent-primary: var(--wn-accent) !important;
-  --color-accent-primary-hover: #74f2da !important;
-  --color-accent-primary-active: #2bc4a8 !important;
+  --color-accent-primary-hover: var(--wn-accent-hover) !important;
+  --color-accent-primary-active: var(--wn-accent-active) !important;
   --focus-outline-color: var(--wn-accent) !important;
   --toolbarbutton-icon-fill: var(--wn-muted) !important;
   --toolbarbutton-icon-fill-attention: var(--wn-accent) !important;
@@ -59,8 +61,8 @@
   --panel-item-hover-bgcolor: var(--wn-hover) !important;
   --panel-item-active-bgcolor: var(--wn-panel-2) !important;
   --button-background-color-primary: var(--wn-accent) !important;
-  --button-background-color-primary-hover: #74f2da !important;
-  --button-background-color-primary-active: #2bc4a8 !important;
+  --button-background-color-primary-hover: var(--wn-accent-hover) !important;
+  --button-background-color-primary-active: var(--wn-accent-active) !important;
   --button-text-color-primary: var(--wn-on-accent) !important;
   --button-text-color-primary-hover: var(--wn-on-accent) !important;
   --urlbarView-highlight-background: var(--wn-hover) !important;
@@ -347,7 +349,7 @@ panel {
   --panel-color: var(--wn-text) !important;
   --panel-border-color: var(--wn-line-2) !important;
   --panel-border-radius: 3px !important;
-  --panel-shadow: 4px 0 0 var(--ch-a), -4px 0 0 var(--ch-b) !important;
+  --panel-shadow: var(--split) !important;
   --menuitem-border-radius: 3px !important;
   --menuitem-hover-background-color: var(--wn-hover) !important;
   --menu-background-color: var(--wn-panel) !important;
