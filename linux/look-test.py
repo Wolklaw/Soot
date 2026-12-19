@@ -535,6 +535,52 @@ done(res);
 
         check("effects_off_preserved", test_effects_off_preserved)
 
+        # 13. about:effects shows the SparkOS glitch-off note live when calm, hides it when glitch is back on
+        def test_effects_page_note():
+            write_atomic(cfg_path, json.dumps({"glitch": False}))
+            wait_for(m, lambda x: x["applied"] == ["calm"], timeout=3.5, label="effects-note-calm")
+            shown = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+(async () => {
+  const win = Services.wm.getMostRecentWindow("navigator:browser");
+  const tab = win.gBrowser.addTrustedTab("about:effects");
+  win.gBrowser.selectedTab = tab;
+  await new Promise(resolve => {
+    const b = tab.linkedBrowser;
+    const check = () => {
+      if (b.contentDocument && b.contentDocument.readyState === "complete"
+          && b.currentURI.spec.startsWith("about:effects")
+          && b.contentDocument.getElementById("fx-look-note")) {
+        resolve();
+        return true;
+      }
+      return false;
+    };
+    if (check()) return;
+    const timer = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+    const poll = () => { if (!check()) timer.setTimeout(poll, 50); };
+    timer.setTimeout(poll, 50);
+  });
+  const note = tab.linkedBrowser.contentDocument.getElementById("fx-look-note");
+  done({ hidden: note.hidden, text: note.textContent });
+})();
+""")
+            assert shown["hidden"] is False, f"expected fx-look-note visible: {shown}"
+            assert "SparkOS's Glitch switch is off" in shown["text"], shown
+
+            write_atomic(cfg_path, json.dumps({"glitch": True}))
+            wait_for(m, lambda x: x["applied"] == [], timeout=3.5, label="effects-note-on")
+            hidden_now = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const tab = Array.from(win.gBrowser.tabs).find(t => t.linkedBrowser.currentURI.spec.startsWith("about:effects"));
+const note = tab.linkedBrowser.contentDocument.getElementById("fx-look-note");
+done({ hidden: note.hidden });
+""")
+            assert hidden_now["hidden"] is True, f"expected fx-look-note hidden after glitch=true: {hidden_now}"
+
+        check("effects_page_spark_note_live", test_effects_page_note)
+
         try:
             m.call("Marionette:Quit", {"flags": ["eForceQuit"]})
         except (SystemExit, OSError):

@@ -104,6 +104,9 @@ What is different on Linux:
   image-based systems. Set `SOOT_PROFILE` to use another folder.
 - **The engine does not update itself.** Run `install.sh` again to get a new engine; on SparkOS the daily
   image rebuild does it. Add-ons, uBlock filter lists and Safe Browsing lists update as on Windows.
+- **Follows SparkOS's look live.** Soot watches `~/.config/spark/appearance.json` (or `$XDG_CONFIG_HOME`)
+  for Dark/Light, Glitch on/off, High Contrast, and Reduced Motion, and updates every open window and Soot
+  page without restarting. Websites are never touched.
 - `soot --private` opens a private window.
 
 What is not there yet, or not proven:
@@ -276,6 +279,13 @@ Strict blocking can break the odd site. The shield in the address bar turns prot
 Soot's look is a glitch: a magenta and a cyan channel slipping out of line. The **EFFECTS** page has three
 switches, for the wordmark and tab effects, the heavier effects on loading tabs, menus and the address bar,
 and the effects on Soot's own pages. Turn the heavier ones off on a slow PC.
+
+On Linux (SparkOS), Soot also follows the desktop's look file (`~/.config/spark/appearance.json`, or under
+`$XDG_CONFIG_HOME`): Light and Dark themes, Glitch on or off, High Contrast (dark and light, always without
+channel slip), and Reduced Motion. Changes apply live to every open window and Soot page (`about:newtab`,
+`about:vault`, `about:clear`, `about:effects`) without a restart, and websites are never changed. While
+SparkOS's Glitch switch is off, Soot's effects are off too and the **EFFECTS** page notes that your choices
+there come back when it is turned back on. On Windows this does nothing.
 
 <p align="center"><img src="docs/effects.png" alt="The Effects page with its three switches" width="820"></p>
 

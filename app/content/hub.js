@@ -22,7 +22,7 @@ function el(tag, props = {}, ...kids) {
 }
 
 const tear = node => {
-  if (!window.glitch || !Services.prefs.getBoolPref("soot.effects.pages", true)) return;
+  if (!window.glitch || !Services.prefs.getBoolPref("soot.effects.pages", true) || Services.prefs.getBoolPref("soot.look.calm", false)) return;
   window.glitch(node || $("#panel"));
 };
 
@@ -78,6 +78,25 @@ for (const [id, pref] of [["fx-ui", "soot.effects.ui"], ["fx-extra", "soot.effec
   box.checked = Services.prefs.getBoolPref(pref, true);
   box.addEventListener("change", () => { Services.prefs.setBoolPref(pref, box.checked); tear(); });
 }
+
+// SparkOS look override note above the EFFECTS switches, updated live when soot.look.* changes
+const fxLookNote = el("p", {
+  id: "fx-look-note",
+  class: "note",
+  style: "margin: 0 0 12px;",
+  text: "SparkOS's Glitch switch is off, so Soot's effects are off too. Your choices here come back when it's on.",
+});
+const fxEditor = $("#effects .editor");
+if (fxEditor) fxEditor.before(fxLookNote);
+const syncFxLookNote = () => {
+  fxLookNote.hidden = !Services.prefs.getBoolPref("soot.look.calm", false);
+};
+syncFxLookNote();
+const onLookPref = { observe: () => syncFxLookNote() };
+Services.prefs.addObserver("soot.look.", onLookPref);
+window.addEventListener("unload", () => {
+  try { Services.prefs.removeObserver("soot.look.", onLookPref); } catch (e) {}
+}, { once: true });
 function fromUrl() {
   const base = location.href.split(/[#?]/)[0];
   for (const [section, url] of Object.entries(ABOUT)) if (url === base) return section;
