@@ -329,6 +329,212 @@ def run_browser_tests(soot_bin):
 
         check("delete_resets_default", test_delete_file)
 
+        # ---- Task 3 live style tests ----
+
+        # 8. Light: chrome --wn-bg, new tab about:vault --bg, new window --wn-bg
+        def test_light_styles():
+            write_atomic(cfg_path, json.dumps({"theme": "light"}))
+            wait_for(m, lambda x: x["applied"] == ["light"], timeout=3.5, label="light-styles")
+            res = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+(async () => {
+  const win = Services.wm.getMostRecentWindow("navigator:browser");
+  const chromeBg = win.getComputedStyle(win.document.documentElement).getPropertyValue("--wn-bg").trim();
+
+  // Open about:vault in a new tab and wait for load
+  const tab = win.gBrowser.addTrustedTab("about:vault");
+  win.gBrowser.selectedTab = tab;
+  await new Promise(resolve => {
+    const b = tab.linkedBrowser;
+    const check = () => {
+      if (b.contentDocument && b.contentDocument.readyState === "complete" && b.currentURI.spec.startsWith("about:vault")) {
+        resolve();
+        return true;
+      }
+      return false;
+    };
+    if (check()) return;
+    b.addEventListener("load", () => { if (check()) {} }, { capture: true, once: true });
+    const timer = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+    const poll = () => { if (!check()) timer.setTimeout(poll, 50); };
+    timer.setTimeout(poll, 50);
+  });
+  const vaultDoc = tab.linkedBrowser.contentDocument;
+  const vaultBg = vaultDoc.defaultView.getComputedStyle(vaultDoc.documentElement).getPropertyValue("--bg").trim();
+
+  // Open a new browser window after the look changed
+  const newWin = win.OpenBrowserWindow();
+  await new Promise(resolve => {
+    const obs = subject => {
+      if (subject !== newWin) return;
+      Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
+      resolve();
+    };
+    Services.obs.addObserver(obs, "browser-delayed-startup-finished");
+  });
+  const newWinBg = newWin.getComputedStyle(newWin.document.documentElement).getPropertyValue("--wn-bg").trim();
+  newWin.close();
+
+  done({ chromeBg, vaultBg, newWinBg });
+})();
+""")
+            assert res["chromeBg"] == "#f3f5f7", f"chrome --wn-bg: {res}"
+            assert res["vaultBg"] == "#f3f5f7", f"about:vault --bg: {res}"
+            assert res["newWinBg"] == "#f3f5f7", f"new window --wn-bg: {res}"
+
+        check("light_chrome_vault_newwindow", test_light_styles)
+
+        # 9. Calm: --ch-a transparent in chrome and about:vault, urlbar box-shadow none on focus, no tab-switch animation
+        def test_calm_styles():
+            write_atomic(cfg_path, json.dumps({"theme": "light", "glitch": False}))
+            wait_for(m, lambda x: x["applied"] == ["light", "calm"], timeout=3.5, label="calm-styles")
+            res = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+(async () => {
+  const win = Services.wm.getMostRecentWindow("navigator:browser");
+  const chromeChA = win.getComputedStyle(win.document.documentElement).getPropertyValue("--ch-a").trim();
+
+  // Ensure an about:vault tab is open and check its --ch-a
+  let vaultTab = Array.from(win.gBrowser.tabs).find(t => t.linkedBrowser.currentURI.spec.startsWith("about:vault"));
+  if (!vaultTab) {
+    vaultTab = win.gBrowser.addTrustedTab("about:vault");
+  }
+  const vaultDoc = vaultTab.linkedBrowser.contentDocument;
+  const vaultChA = vaultDoc.defaultView.getComputedStyle(vaultDoc.documentElement).getPropertyValue("--ch-a").trim();
+
+  // Focus URL bar and check .urlbar-background box-shadow
+  const urlbar = win.document.getElementById("urlbar");
+  const hadFocused = urlbar.hasAttribute("focused");
+  urlbar.setAttribute("focused", "true");
+  const urlbarBg = urlbar.querySelector(".urlbar-background");
+  const urlbarShadow = win.getComputedStyle(urlbarBg).boxShadow;
+  if (!hadFocused) urlbar.removeAttribute("focused");
+
+  // Switch tabs and check selected tab label animations
+  const otherTab = win.gBrowser.tabs.find(t => t !== vaultTab) || win.gBrowser.addTrustedTab("about:blank");
+  win.gBrowser.selectedTab = otherTab;
+  win.gBrowser.selectedTab = vaultTab;
+  const label = vaultTab.querySelector(".tab-label");
+  const animName = win.getComputedStyle(label).animationName;
+  const anims = label.getAnimations().map(a => a.animationName);
+
+  done({ chromeChA, vaultChA, urlbarShadow, animName, anims });
+})();
+""")
+            assert res["chromeChA"] == "transparent", f"chrome --ch-a: {res}"
+            assert res["vaultChA"] == "transparent", f"about:vault --ch-a: {res}"
+            assert res["urlbarShadow"] == "none", f"urlbar box-shadow: {res}"
+            assert res["animName"] == "none", f"expected animationName 'none', got: {res}"
+            assert res["anims"] == [], f"expected no animations on tab switch, got: {res}"
+
+        check("calm_no_slip_no_anim", test_calm_styles)
+
+        # 10. No leak: website defining --bg and --ch-a is untouched in Light + calm
+        def test_no_leak_website():
+            # Light + calm is already active from test_calm_styles
+            data_url = "data:text/html,<style>:root{--bg:%23ff0000;--ch-a:%2300ff00}</style><body style='background:var(--bg)'>x"
+            m.call("Marionette:SetContext", {"value": "content"})
+            m.call("WebDriver:Navigate", {"url": data_url})
+            res = m.call("WebDriver:ExecuteScript", {
+                "script": """
+                  const cs = getComputedStyle(document.documentElement);
+                  const bg = getComputedStyle(document.body).backgroundColor;
+                  return { bg, chA: cs.getPropertyValue('--ch-a').trim() };
+                """,
+                "args": [],
+            })
+            val = res["value"] if isinstance(res, dict) and "value" in res else res
+            assert val["bg"] == "rgb(255, 0, 0)", f"website body bg leaked: {val}"
+            assert val["chA"] == "#00ff00", f"website --ch-a leaked: {val}"
+
+        check("no_leak_website", test_no_leak_website)
+
+        # 11. High contrast Light and High contrast Dark
+        def test_hc_styles():
+            write_atomic(cfg_path, json.dumps({"high_contrast": True, "theme": "light"}))
+            wait_for(m, lambda x: x["applied"] == ["hc-light", "calm"], timeout=3.5, label="hc-light-styles")
+            light_vals = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const cs = win.getComputedStyle(win.document.documentElement);
+done({
+  bg: cs.getPropertyValue("--wn-bg").trim(),
+  text: cs.getPropertyValue("--wn-text").trim(),
+  accent: cs.getPropertyValue("--wn-accent").trim(),
+});
+""")
+            assert light_vals["text"] == "#000000", f"hc-light text: {light_vals}"
+            assert light_vals["bg"] == "#ffffff", f"hc-light bg: {light_vals}"
+            assert light_vals["accent"] == "#004d42", f"hc-light accent: {light_vals}"
+
+            write_atomic(cfg_path, json.dumps({"high_contrast": True, "theme": "dark"}))
+            wait_for(m, lambda x: x["applied"] == ["hc-dark", "calm"], timeout=3.5, label="hc-dark-styles")
+            dark_vals = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const cs = win.getComputedStyle(win.document.documentElement);
+done({
+  bg: cs.getPropertyValue("--wn-bg").trim(),
+  text: cs.getPropertyValue("--wn-text").trim(),
+  accent: cs.getPropertyValue("--wn-accent").trim(),
+});
+""")
+            assert dark_vals["text"] == "#ffffff", f"hc-dark text: {dark_vals}"
+            assert dark_vals["bg"] == "#000000", f"hc-dark bg: {dark_vals}"
+            assert dark_vals["accent"] == "#7ff7e3", f"hc-dark accent: {dark_vals}"
+
+        check("hc_light_and_dark_styles", test_hc_styles)
+
+        # 12. Person turned EFFECTS off (soot.effects.ui = false): stays off with no file AND with glitch:true
+        def test_effects_off_preserved():
+            if os.path.exists(cfg_path):
+                os.remove(cfg_path)
+            wait_for(m, lambda x: x["applied"] == [], timeout=3.5, label="effects-no-file")
+            anims_no_file = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+Services.prefs.setBoolPref("soot.effects.ui", false);
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const tabs = win.gBrowser.tabs;
+const t0 = tabs[0], t1 = tabs[1] || win.gBrowser.addTrustedTab("about:blank");
+win.gBrowser.selectedTab = t0;
+win.gBrowser.selectedTab = t1;
+const label1 = t1.querySelector(".tab-label");
+done({
+  hasFx: win.document.documentElement.hasAttribute("soot-fx"),
+  animName: win.getComputedStyle(label1).animationName,
+  anims: label1.getAnimations().map(a => a.animationName),
+});
+""")
+            assert anims_no_file["hasFx"] is False, anims_no_file
+            assert anims_no_file["animName"] == "none", anims_no_file
+            assert anims_no_file["anims"] == [], anims_no_file
+
+            write_atomic(cfg_path, json.dumps({"glitch": True}))
+            time.sleep(1.5)
+            anims_glitch_on = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const tabs = win.gBrowser.tabs;
+const t0 = tabs[0], t1 = tabs[1];
+win.gBrowser.selectedTab = t1;
+win.gBrowser.selectedTab = t0;
+const label0 = t0.querySelector(".tab-label");
+const res = {
+  pref: Services.prefs.getBoolPref("soot.effects.ui", true),
+  hasFx: win.document.documentElement.hasAttribute("soot-fx"),
+  animName: win.getComputedStyle(label0).animationName,
+  anims: label0.getAnimations().map(a => a.animationName),
+};
+Services.prefs.setBoolPref("soot.effects.ui", true);
+done(res);
+""")
+            assert anims_glitch_on["pref"] is False, anims_glitch_on
+            assert anims_glitch_on["hasFx"] is False, anims_glitch_on
+            assert anims_glitch_on["animName"] == "none", anims_glitch_on
+            assert anims_glitch_on["anims"] == [], anims_glitch_on
+
+        check("effects_off_preserved", test_effects_off_preserved)
+
         try:
             m.call("Marionette:Quit", {"flags": ["eForceQuit"]})
         except (SystemExit, OSError):

@@ -1,1 +1,72 @@
-/* Soot SparkOS look: light palette (filled in Task 3). */
+/* Soot SparkOS look: light palette. Scoped to Soot's own documents; websites are never touched. */
+
+@-moz-document
+  url-prefix("chrome://browser/"),
+  url-prefix("chrome://global/"),
+  url-prefix("chrome://soot/"),
+  url("about:newtab"),
+  url("about:home"),
+  url("about:privatebrowsing"),
+  url("about:vault"),
+  url("about:clear"),
+  url("about:effects"),
+  url("about:preferences"),
+  url("about:addons"),
+  url("about:config"),
+  url("about:support") {
+  :root {
+    --wn-bg: #f3f5f7 !important;
+    --wn-panel: #ffffff !important;
+    --wn-panel-2: #eceff3 !important;
+    --wn-hover: #e1e6ec !important;
+    --wn-line: #d6dbe3 !important;
+    --wn-line-2: #b4bcc9 !important;
+    --wn-text: #1b1f27 !important;
+    --wn-muted: #5c6675 !important;
+    --wn-dim: #8a93a2 !important;
+    --wn-accent: #0e9f86 !important;
+    --wn-accent-hover: #0b8772 !important;
+    --wn-accent-active: #086e5c !important;
+    --wn-on-accent: #ffffff !important;
+    --wn-pink: #d6336c !important;
+    --ch-a: #ff2e88 !important;
+    --ch-b: #22d8ff !important;
+
+    --bg: #f3f5f7 !important;
+    --panel: #ffffff !important;
+    --panel-2: #eceff3 !important;
+    --hover: #e1e6ec !important;
+    --line: #d6dbe3 !important;
+    --line-2: #b4bcc9 !important;
+    --text: #1b1f27 !important;
+    --muted: #5c6675 !important;
+    --dim: #8a93a2 !important;
+    --accent: #0e9f86 !important;
+    --accent-hover: #0b8772 !important;
+    --on-accent: #ffffff !important;
+    --pink: #d6336c !important;
+    --gold: #9a6700 !important;
+
+    --in-content-page-color: var(--wn-text) !important;
+    --text-color: var(--wn-text) !important;
+    color-scheme: light !important;
+  }
+
+  menupopup,
+  panel {
+    color-scheme: light !important;
+  }
+
+  .glitch::before,
+  .glitch::after,
+  .logo-and-wordmark .logo::before,
+  .logo-and-wordmark .logo::after {
+    mix-blend-mode: multiply !important;
+  }
+}
+
+@-moz-document url("about:blank") {
+  :root {
+    --wn-bg: #f3f5f7 !important;
+  }
+}
