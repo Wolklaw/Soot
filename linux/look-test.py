@@ -359,6 +359,17 @@ def run_browser_tests(soot_bin):
 
         check("invalid_json_keeps_last", test_invalid_json_keeps_last)
 
+        # 3b. a folder Soot cannot read (not missing) keeps the last good look
+        def test_unreadable_keeps_last():
+            os.chmod(spark_dir, 0)
+            try:
+                time.sleep(2.5)
+                wait_for(m, lambda x: x["applied"] == ["light"], timeout=1.0, label="unreadable-keeps")
+            finally:
+                os.chmod(spark_dir, 0o755)
+
+        check("unreadable_keeps_last", test_unreadable_keeps_last)
+
         # 4. Light + glitch off + animations off
         def test_light_calm_motion():
             write_atomic(cfg_path, json.dumps({"theme": "light", "glitch": False, "animations": False}))

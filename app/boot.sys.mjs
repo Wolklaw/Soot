@@ -188,6 +188,8 @@ export const Look = {
       const calm = !this.current.glitch || this.current.highContrast;
       if (calm) root.setAttribute("soot-look-calm", "");
       else root.removeAttribute("soot-look-calm");
+      // soot-look-motion is read by the userChrome.css selectors; the reduced-motion sheet (motion.css)
+      // covers the content pages and hub on its own
       if (!this.current.animations) root.setAttribute("soot-look-motion", "");
       else root.removeAttribute("soot-look-motion");
     } catch (e) {}
@@ -246,7 +248,12 @@ export const Look = {
     try {
       const path = this._path();
       let info = null;
-      try { info = await IOUtils.stat(path); } catch (e) { info = null; }
+      try {
+        info = await IOUtils.stat(path);
+      } catch (e) {
+        // only a missing file means defaults; any other error (say EACCES) keeps the last good look
+        if (e.name !== "NotFoundError") return;
+      }
       const stamp = info ? `${info.lastModified}:${info.size}` : null;
       if (stamp === this._stamp) return;
       if (!info) {
