@@ -128,6 +128,74 @@ def check_css():
     print("ok   css-only: all colours come from palette variables")
 
 
+DECL_RE = re.compile(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6}|transparent)\s*!important")
+
+# Surfaces text sits on, and what must contrast with them (WCAG 1.4.3 text, 1.4.11 UI borders).
+SURFACE_VARS = ["--wn-bg", "--wn-panel", "--wn-panel-2", "--wn-hover"]
+TEXT_VARS = ["--wn-text", "--wn-muted", "--wn-dim", "--wn-accent", "--wn-pink", "--gold"]
+BORDER_VARS = ["--wn-line-2"]
+
+
+def _luminance(hex_colour):
+    h = hex_colour.lstrip("#")
+    chans = []
+    for i in (0, 2, 4):
+        c = int(h[i:i + 2], 16) / 255
+        chans.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * chans[0] + 0.7152 * chans[1] + 0.0722 * chans[2]
+
+
+def _contrast(a, b):
+    la, lb = sorted([_luminance(a), _luminance(b)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def check_sheets():
+    """The look sheets are the output of linux/look_sheets.py (palettes.py), and they pass contrast."""
+    sys.path.insert(0, os.path.join(ROOT, "linux"))
+    import look_sheets
+    errors = []
+    for name, text in look_sheets.render().items():
+        path = os.path.join(ROOT, "app", "content", "look", name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                disk = f.read()
+        except OSError:
+            errors.append(f"app/content/look/{name}: missing")
+            continue
+        if disk != text:
+            errors.append(f"app/content/look/{name}: differs from linux/look_sheets.py output "
+                          f"(run: python3 linux/look_sheets.py)")
+            continue
+        vals = {m.group(1): m.group(2) for m in DECL_RE.finditer(disk)}
+        for var in SURFACE_VARS + TEXT_VARS + BORDER_VARS:
+            if var not in vals:
+                errors.append(f"{name}: {var} not set")
+        if any(v not in vals for v in SURFACE_VARS + TEXT_VARS + BORDER_VARS):
+            continue
+        for surf in SURFACE_VARS:
+            for tv in TEXT_VARS:
+                r = _contrast(vals[tv], vals[surf])
+                if r < 4.5:
+                    errors.append(f"{name}: {tv} {vals[tv]} on {surf} {vals[surf]} is {r:.2f}:1 (needs 4.5)")
+            for bv in BORDER_VARS:
+                r = _contrast(vals[bv], vals[surf])
+                if r < 3.0:
+                    errors.append(f"{name}: {bv} {vals[bv]} on {surf} {vals[surf]} is {r:.2f}:1 (needs 3)")
+        for acc in ("--wn-accent", "--wn-accent-hover"):
+            r = _contrast(vals["--wn-on-accent"], vals[acc])
+            if r < 4.5:
+                errors.append(f"{name}: --wn-on-accent {vals['--wn-on-accent']} on {acc} "
+                              f"{vals[acc]} is {r:.2f}:1 (needs 4.5)")
+        if vals["--wn-on-accent"] not in ("#000000", "#ffffff"):
+            errors.append(f"{name}: --wn-on-accent must be black or white")
+    if errors:
+        for e in errors:
+            print("FAIL", e)
+        raise SystemExit(f"sheet check FAILED ({len(errors)} issue(s))")
+    print("ok   sheets: match linux/palettes.py and pass contrast (text 4.5:1, borders 3:1)")
+
+
 class Marionette:
     def __init__(self, port, timeout):
         deadline = time.time() + timeout
@@ -608,6 +676,7 @@ def main():
     opts = ap.parse_args()
 
     check_css()
+    check_sheets()
     if opts.css_only:
         return
     run_browser_tests(opts.soot)
