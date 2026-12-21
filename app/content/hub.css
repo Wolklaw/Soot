@@ -2,7 +2,7 @@
 :root {
   --bg: #04090b; --panel: #0a1517; --panel-2: #0e1f22; --hover: #12292c;
   --line: #143a3d; --line-2: #1f6a66; --text: #d4f1ec; --muted: #6f9f98; --dim: #3b6460;
-  --accent: #3de8c8; --on-accent: #02130f; --pink: #ff4d8d; --gold: #f4c95d;
+  --accent: #3de8c8; --accent-hover: #74f2da; --on-accent: #02130f; --pink: #ff4d8d; --gold: #f4c95d;
   --ch-a: #ff2e88; --ch-b: #22d8ff;
   --split: 4px 0 0 var(--ch-a), -4px 0 0 var(--ch-b);
   --font: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
@@ -35,7 +35,7 @@ main { background: var(--panel); border: 1px solid var(--line); border-radius: 3
 .btn { background: transparent; color: var(--text); border: 1px solid var(--line-2); padding: 10px 14px; white-space: nowrap; }
 .btn:hover { background: var(--hover); box-shadow: var(--split); }
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.btn.primary:hover { background: #74f2da; }
+.btn.primary:hover { background: var(--accent-hover); }
 .btn.danger { color: var(--pink); border-color: var(--pink); }
 .btn.danger:hover { background: var(--pink); color: var(--bg); }
 .btn.small { padding: 6px 9px; font-size: 10px; }
@@ -82,7 +82,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .lockrow { margin-bottom: 14px; }
 .lockrow .chip { padding: 6px 8px; margin: 0; }
 .generated { font-size: 20px; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; min-height: 32px; }
-.warn { border: 1px solid var(--pink); background: #1a0c13; border-radius: 3px; padding: 14px 16px; margin-bottom: 16px; }
+.warn { border: 1px solid var(--pink); background: color-mix(in srgb, var(--pink) 10%, var(--bg)); border-radius: 3px; padding: 14px 16px; margin-bottom: 16px; }
 .warn .k { color: var(--pink); margin-bottom: 8px; }
 .note { color: var(--dim); font-size: 12px; margin: 14px 0 0; }
 .result { margin-top: 12px; color: var(--accent); min-height: 20px; }

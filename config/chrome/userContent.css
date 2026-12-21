@@ -1,29 +1,61 @@
 /* Soot: new tab page and built-in pages in the house style. */
 
-@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+/* settings and the other built-in pages: same palette, sharp corners, no purple */
+@-moz-document url-prefix("about:"), url-prefix("chrome://browser/content/"), url-prefix("chrome://global/content/") {
   :root {
     --wn-bg: #04090b;
     --wn-panel: #0a1517;
+    --wn-panel-2: #0e1f22;
+    --wn-hover: #12292c;
     --wn-line: #143a3d;
     --wn-line-2: #1f6a66;
     --wn-text: #d4f1ec;
     --wn-muted: #6f9f98;
     --wn-dim: #3b6460;
     --wn-accent: #3de8c8;
+    --wn-accent-hover: #74f2da;
+    --wn-accent-active: #2bc4a8;
+    --wn-on-accent: #02130f;
+    --wn-pink: #ff4d8d;
     --ch-a: #ff2e88;
     --ch-b: #22d8ff;
+    --split: 4px 0 0 var(--ch-a), -4px 0 0 var(--ch-b);
     --wn-font: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
-    --newtab-background-color: #04090b !important;
-    --newtab-background-color-secondary: #0a1517 !important;
-    --newtab-text-primary-color: #d4f1ec !important;
-    --newtab-primary-action-background: #3de8c8 !important;
-    --color-accent-primary: #3de8c8 !important;
-    --button-background-color-primary: #3de8c8 !important;
-    --button-background-color-primary-hover: #74f2da !important;
-    --button-text-color-primary: #02130f !important;
+    --color-accent-primary: var(--wn-accent) !important;
+    --color-accent-primary-hover: var(--wn-accent-hover) !important;
+    --color-accent-primary-active: var(--wn-accent-active) !important;
+    --button-background-color-primary: var(--wn-accent) !important;
+    --button-background-color-primary-hover: var(--wn-accent-hover) !important;
+    --button-background-color-primary-active: var(--wn-accent-active) !important;
+    --button-text-color-primary: var(--wn-on-accent) !important;
+    --button-text-color-primary-hover: var(--wn-on-accent) !important;
+    --link-color: var(--wn-accent) !important;
+    --link-color-hover: var(--wn-accent-hover) !important;
+    --focus-outline-color: var(--wn-accent) !important;
+    --background-color-canvas: var(--wn-bg) !important;
+    --background-color-box: var(--wn-panel) !important;
+    --in-content-page-background: var(--wn-bg) !important;
+    --in-content-box-background: var(--wn-panel) !important;
+    --in-content-box-info-background: var(--wn-panel-2) !important;
+    --in-content-border-color: var(--wn-line) !important;
+    --in-content-primary-button-background: var(--wn-accent) !important;
+    --in-content-primary-button-background-hover: var(--wn-accent-hover) !important;
+    --in-content-primary-button-text-color: var(--wn-on-accent) !important;
+    --in-content-accent-color: var(--wn-accent) !important;
+    --border-color: var(--wn-line) !important;
     --border-radius-small: 3px !important;
     --border-radius-medium: 3px !important;
     --border-radius-large: 3px !important;
+    --border-radius-xlarge: 3px !important;
+  }
+}
+
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  :root {
+    --newtab-background-color: var(--wn-bg) !important;
+    --newtab-background-color-secondary: var(--wn-panel) !important;
+    --newtab-text-primary-color: var(--wn-text) !important;
+    --newtab-primary-action-background: var(--wn-accent) !important;
     --border-radius-circle: 3px !important;
   }
 
@@ -152,7 +184,7 @@
   }
 
   moz-button.open-customization-button:hover::part(button) {
-    box-shadow: 4px 0 0 var(--ch-a), -4px 0 0 var(--ch-b) !important;
+    box-shadow: var(--split) !important;
   }
 
   .search-wrapper:empty,
@@ -164,39 +196,7 @@
 /* blank pages stay dark instead of flashing white */
 @-moz-document url("about:blank") {
   html:empty, html > body:empty {
-    background-color: #04090b !important;
-  }
-}
-
-/* settings and the other built-in pages: same palette, sharp corners, no purple */
-@-moz-document url-prefix("about:"), url-prefix("chrome://browser/content/"), url-prefix("chrome://global/content/") {
-  :root {
-    --color-accent-primary: #3de8c8 !important;
-    --color-accent-primary-hover: #74f2da !important;
-    --color-accent-primary-active: #2bc4a8 !important;
-    --button-background-color-primary: #3de8c8 !important;
-    --button-background-color-primary-hover: #74f2da !important;
-    --button-background-color-primary-active: #2bc4a8 !important;
-    --button-text-color-primary: #02130f !important;
-    --button-text-color-primary-hover: #02130f !important;
-    --link-color: #3de8c8 !important;
-    --link-color-hover: #74f2da !important;
-    --focus-outline-color: #3de8c8 !important;
-    --background-color-canvas: #04090b !important;
-    --background-color-box: #0a1517 !important;
-    --in-content-page-background: #04090b !important;
-    --in-content-box-background: #0a1517 !important;
-    --in-content-box-info-background: #0e1f22 !important;
-    --in-content-border-color: #143a3d !important;
-    --in-content-primary-button-background: #3de8c8 !important;
-    --in-content-primary-button-background-hover: #74f2da !important;
-    --in-content-primary-button-text-color: #02130f !important;
-    --in-content-accent-color: #3de8c8 !important;
-    --border-color: #143a3d !important;
-    --border-radius-small: 3px !important;
-    --border-radius-medium: 3px !important;
-    --border-radius-large: 3px !important;
-    --border-radius-xlarge: 3px !important;
+    background-color: var(--wn-bg) !important;
   }
 }
 

@@ -12,6 +12,8 @@
   --wn-muted: #6f9f98;
   --wn-dim: #3b6460;
   --wn-accent: #3de8c8;
+  --wn-accent-hover: #74f2da;
+  --wn-accent-active: #2bc4a8;
   --wn-on-accent: #02130f;
   --wn-pink: #ff4d8d;
   --ch-a: #ff2e88;
@@ -34,8 +36,8 @@
   --panel-border-radius: 3px !important;
   --arrowpanel-menuitem-border-radius: 3px !important;
   --color-accent-primary: var(--wn-accent) !important;
-  --color-accent-primary-hover: #74f2da !important;
-  --color-accent-primary-active: #2bc4a8 !important;
+  --color-accent-primary-hover: var(--wn-accent-hover) !important;
+  --color-accent-primary-active: var(--wn-accent-active) !important;
   --focus-outline-color: var(--wn-accent) !important;
   --toolbarbutton-icon-fill: var(--wn-muted) !important;
   --toolbarbutton-icon-fill-attention: var(--wn-accent) !important;
@@ -59,8 +61,8 @@
   --panel-item-hover-bgcolor: var(--wn-hover) !important;
   --panel-item-active-bgcolor: var(--wn-panel-2) !important;
   --button-background-color-primary: var(--wn-accent) !important;
-  --button-background-color-primary-hover: #74f2da !important;
-  --button-background-color-primary-active: #2bc4a8 !important;
+  --button-background-color-primary-hover: var(--wn-accent-hover) !important;
+  --button-background-color-primary-active: var(--wn-accent-active) !important;
   --button-text-color-primary: var(--wn-on-accent) !important;
   --button-text-color-primary-hover: var(--wn-on-accent) !important;
   --urlbarView-highlight-background: var(--wn-hover) !important;
@@ -347,7 +349,7 @@ panel {
   --panel-color: var(--wn-text) !important;
   --panel-border-color: var(--wn-line-2) !important;
   --panel-border-radius: 3px !important;
-  --panel-shadow: 4px 0 0 var(--ch-a), -4px 0 0 var(--ch-b) !important;
+  --panel-shadow: var(--split) !important;
   --menuitem-border-radius: 3px !important;
   --menuitem-hover-background-color: var(--wn-hover) !important;
   --menu-background-color: var(--wn-panel) !important;
@@ -478,27 +480,27 @@ findbar {
      window root while they are on. Both default to on. */
 
   /* wordmark: tears 450 ms after the window opens, then every 9 s */
-  :root[soot-fx] #nav-bar > .titlebar-spacer[type="pre-tabs"]::before { animation: word-cycle 9s steps(1) 0.45s infinite; }
-  :root[soot-fx] #nav-bar > .titlebar-spacer[type="pre-tabs"]::after  { animation: cut-a-cycle 9s steps(1) 0.45s infinite; }
-  :root[soot-fx] #nav-bar > .titlebar-spacer[type="pre-tabs"]:hover::before { animation: nudge 0.3s steps(1) 1; }
+  :root[soot-fx]:not([soot-look-calm]):not([soot-look-motion]) #nav-bar > .titlebar-spacer[type="pre-tabs"]::before { animation: word-cycle 9s steps(1) 0.45s infinite; }
+  :root[soot-fx]:not([soot-look-calm]):not([soot-look-motion]) #nav-bar > .titlebar-spacer[type="pre-tabs"]::after  { animation: cut-a-cycle 9s steps(1) 0.45s infinite; }
+  :root[soot-fx]:not([soot-look-calm]):not([soot-look-motion]) #nav-bar > .titlebar-spacer[type="pre-tabs"]:hover::before { animation: nudge 0.3s steps(1) 1; }
 
   /* switching to a tab tears it once */
-  :root[soot-fx] .tabbrowser-tab[visuallyselected] .tab-background { animation: box-tear 0.34s steps(1) 1; }
-  :root[soot-fx] .tabbrowser-tab[visuallyselected] .tab-label { animation: text-slip 0.34s steps(1) 1; }
+  :root[soot-fx]:not([soot-look-calm]):not([soot-look-motion]) .tabbrowser-tab[visuallyselected] .tab-background { animation: box-tear 0.34s steps(1) 1; }
+  :root[soot-fx]:not([soot-look-calm]):not([soot-look-motion]) .tabbrowser-tab[visuallyselected] .tab-label { animation: text-slip 0.34s steps(1) 1; }
 
   /* extra effects: the heavier ones, switch them off for speed */
 
   /* a loading tab keeps slipping until the page is in */
-  :root[soot-fx-extra] .tabbrowser-tab[busy] .tab-label { animation: busy-slip 0.9s steps(1) infinite; }
+  :root[soot-fx-extra]:not([soot-look-calm]):not([soot-look-motion]) .tabbrowser-tab[busy] .tab-label { animation: busy-slip 0.9s steps(1) infinite; }
 
   /* focusing the address bar tears it once */
-  :root[soot-fx-extra] #urlbar[focused] .urlbar-background { animation: box-tear 0.34s steps(1) 1 !important; }
+  :root[soot-fx-extra]:not([soot-look-calm]):not([soot-look-motion]) #urlbar[focused] .urlbar-background { animation: box-tear 0.34s steps(1) 1 !important; }
 
   /* icons nudge on hover */
-  :root[soot-fx-extra] toolbar .toolbarbutton-1:not([disabled]):hover > .toolbarbutton-icon { animation: nudge 0.3s steps(1) 1; }
+  :root[soot-fx-extra]:not([soot-look-calm]):not([soot-look-motion]) toolbar .toolbarbutton-1:not([disabled]):hover > .toolbarbutton-icon { animation: nudge 0.3s steps(1) 1; }
 
   /* opening a menu tears it once */
-  :root[soot-fx-extra] :is(menupopup[panelopen="true"], panel[panelopen="true"]) { animation: text-slip 0.34s steps(1) 1; }
+  :root[soot-fx-extra]:not([soot-look-calm]):not([soot-look-motion]) :is(menupopup[panelopen="true"], panel[panelopen="true"]) { animation: text-slip 0.34s steps(1) 1; }
 }
 
 /* ---------- Soot's own toolbar buttons: labelled chips, easy to find ---------- */

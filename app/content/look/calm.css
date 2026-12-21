@@ -1,0 +1,42 @@
+/* Soot SparkOS look: calm / no-slip. Scoped to Soot's own documents; websites are never touched. */
+
+@-moz-document
+  url-prefix("chrome://browser/"),
+  url-prefix("chrome://global/"),
+  url-prefix("chrome://soot/"),
+  url("about:newtab"),
+  url("about:home"),
+  url("about:privatebrowsing"),
+  url("about:vault"),
+  url("about:clear"),
+  url("about:effects"),
+  url("about:preferences"),
+  url("about:addons"),
+  url("about:config"),
+  url("about:support") {
+  :root {
+    --ch-a: transparent !important;
+    --ch-b: transparent !important;
+    --split: none !important;
+    --split-sm: none !important;
+  }
+
+  .glitch::before,
+  .glitch::after,
+  .logo-and-wordmark .logo::before,
+  .logo-and-wordmark .logo::after,
+  #nav-bar > .titlebar-spacer[type="pre-tabs"]::after {
+    display: none !important;
+    animation: none !important;
+  }
+
+  .glitch,
+  .logo-and-wordmark .wordmark::before,
+  #nav-bar > .titlebar-spacer[type="pre-tabs"]::before {
+    text-shadow: none !important;
+  }
+
+  .is-burst {
+    animation: none !important;
+  }
+}
