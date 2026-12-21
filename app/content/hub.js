@@ -79,7 +79,7 @@ for (const [id, pref] of [["fx-ui", "soot.effects.ui"], ["fx-extra", "soot.effec
   box.addEventListener("change", () => { Services.prefs.setBoolPref(pref, box.checked); tear(); });
 }
 
-// SparkOS look override note above the EFFECTS switches, updated live when soot.look.* changes
+// SparkOS look override note above the EFFECTS switches, shown while SparkOS's Glitch switch is off
 const fxLookNote = el("p", {
   id: "fx-look-note",
   class: "note",
@@ -89,7 +89,7 @@ const fxLookNote = el("p", {
 const fxEditor = $("#effects .editor");
 if (fxEditor) fxEditor.before(fxLookNote);
 const syncFxLookNote = () => {
-  fxLookNote.hidden = !Services.prefs.getBoolPref("soot.look.calm", false);
+  fxLookNote.hidden = Services.prefs.getBoolPref("soot.look.glitch", true);
 };
 syncFxLookNote();
 const onLookPref = { observe: () => syncFxLookNote() };

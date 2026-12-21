@@ -270,6 +270,7 @@ if (!mod.Look) {
     themePref: Services.prefs.getStringPref("soot.look.theme", ""),
     calmPref: Services.prefs.getBoolPref("soot.look.calm", false),
     motionPref: Services.prefs.getBoolPref("soot.look.motion", false),
+    glitchPref: Services.prefs.getBoolPref("soot.look.glitch", true),
     calmAttr: win ? win.document.documentElement.hasAttribute("soot-look-calm") : null,
   });
 }
@@ -385,6 +386,19 @@ def run_browser_tests(soot_bin):
             assert s["calmPref"] is True, s
 
         check("hc_dark", test_hc_dark)
+
+        # 6b. SparkOS Dark with glitch on still registers dark.css (from palettes.py DARK)
+        def test_dark_registered():
+            write_atomic(cfg_path, json.dumps({"theme": "dark"}))
+            wait_for(m, lambda x: x["applied"] == ["dark"], timeout=3.5, label="dark")
+            accent = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+done(win.getComputedStyle(win.document.documentElement).getPropertyValue("--wn-accent-hover").trim());
+""")
+            assert accent == "#8cf5e2", f"expected palettes.py DARK accent hover #8cf5e2, got {accent}"
+
+        check("dark_registered", test_dark_registered)
 
         # 7. Delete file -> back to defaults []
         def test_delete_file():
@@ -606,7 +620,10 @@ done(res);
         # 13. about:effects shows the SparkOS glitch-off note live when calm, hides it when glitch is back on
         def test_effects_page_note():
             write_atomic(cfg_path, json.dumps({"glitch": False}))
-            wait_for(m, lambda x: x["applied"] == ["calm"], timeout=3.5, label="effects-note-calm")
+            wait_for(m, lambda x: x["applied"] == ["dark", "calm"], timeout=3.5, label="effects-note-calm")
+            s = m.chrome_eval("const done = arguments[arguments.length - 1];\n"
+                              "done({ glitch: Services.prefs.getBoolPref('soot.look.glitch', true) });")
+            assert s["glitch"] is False, f"expected soot.look.glitch false: {s}"
             shown = m.chrome_eval(r"""
 const done = arguments[arguments.length - 1];
 (async () => {
@@ -637,7 +654,7 @@ const done = arguments[arguments.length - 1];
             assert "SparkOS's Glitch switch is off" in shown["text"], shown
 
             write_atomic(cfg_path, json.dumps({"glitch": True}))
-            wait_for(m, lambda x: x["applied"] == [], timeout=3.5, label="effects-note-on")
+            wait_for(m, lambda x: x["applied"] == ["dark"], timeout=3.5, label="effects-note-on")
             hidden_now = m.chrome_eval(r"""
 const done = arguments[arguments.length - 1];
 const win = Services.wm.getMostRecentWindow("navigator:browser");
@@ -646,6 +663,18 @@ const note = tab.linkedBrowser.contentDocument.getElementById("fx-look-note");
 done({ hidden: note.hidden });
 """)
             assert hidden_now["hidden"] is True, f"expected fx-look-note hidden after glitch=true: {hidden_now}"
+
+            # high contrast turns slip off too, but the glitch switch is on: no note, the person's switches stand
+            write_atomic(cfg_path, json.dumps({"high_contrast": True, "glitch": True}))
+            wait_for(m, lambda x: x["applied"] == ["hc-dark", "calm"], timeout=3.5, label="hc-glitch-on")
+            hc_note = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const tab = Array.from(win.gBrowser.tabs).find(t => t.linkedBrowser.currentURI.spec.startsWith("about:effects"));
+const note = tab.linkedBrowser.contentDocument.getElementById("fx-look-note");
+done({ hidden: note.hidden });
+""")
+            assert hc_note["hidden"] is True, f"expected note hidden with high contrast and glitch on: {hc_note}"
 
         check("effects_page_spark_note_live", test_effects_page_note)
 

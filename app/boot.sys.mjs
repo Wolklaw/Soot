@@ -148,6 +148,7 @@ const DEFAULT_LOOK = Object.freeze({ theme: "dark", glitch: true, highContrast: 
 export const Look = {
   current: { ...DEFAULT_LOOK },
   applied: [],
+  present: false,       // SparkOS's appearance file exists (Dark is then registered from palettes.py too)
   _timer: null,
   _stamp: undefined,
   _busy: false,
@@ -170,10 +171,11 @@ export const Look = {
     };
   },
 
-  sheetsFor(look) {
+  sheetsFor(look, present = this.present) {
     const out = [];
     if (look.highContrast) out.push(look.theme === "light" ? "hc-light" : "hc-dark");
     else if (look.theme === "light") out.push("light");
+    else if (present) out.push("dark");
     if (!look.glitch || look.highContrast) out.push("calm");
     if (!look.animations) out.push("motion");
     return out;
@@ -195,16 +197,17 @@ export const Look = {
     return Services.io.newURI("chrome://soot/content/look/" + name + ".css");
   },
 
-  _apply(look, force) {
+  _apply(look, present, force) {
     const prev = this.current;
     const same = !force
+      && this.present === present
       && prev.theme === look.theme
       && prev.glitch === look.glitch
       && prev.highContrast === look.highContrast
       && prev.animations === look.animations;
     if (same) return;
 
-    const want = this.sheetsFor(look);
+    const want = this.sheetsFor(look, present);
     const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
 
     let keep = 0;
@@ -224,9 +227,11 @@ export const Look = {
       } catch (e) { console.error(e); }
     }
 
-    this.current = { ...look };
+    this.current = { ...look, present };
+    this.present = present;
     this.applied = nextApplied;
     Services.prefs.setStringPref("soot.look.theme", look.theme);
+    Services.prefs.setBoolPref("soot.look.glitch", look.glitch);
     Services.prefs.setBoolPref("soot.look.calm", !look.glitch || look.highContrast);
     Services.prefs.setBoolPref("soot.look.motion", !look.animations);
     for (const win of Services.wm.getEnumerator("navigator:browser")) this.mark(win);
@@ -243,7 +248,7 @@ export const Look = {
       if (stamp === this._stamp) return;
       if (!info) {
         this._stamp = null;
-        this._apply(DEFAULT_LOOK, false);
+        this._apply(DEFAULT_LOOK, false, false);
         return;
       }
       let text;
@@ -251,7 +256,7 @@ export const Look = {
       const parsed = this.parse(text);
       if (parsed) {
         this._stamp = stamp;
-        this._apply(parsed, false);
+        this._apply(parsed, true, false);
       }
     } finally {
       this._busy = false;
@@ -260,7 +265,7 @@ export const Look = {
 
   start() {
     if (Services.appinfo.OS !== "Linux" || this._timer) return;
-    this._apply(DEFAULT_LOOK, true);
+    this._apply(DEFAULT_LOOK, false, true);
     this.poll().catch(e => console.error(e));
     const { setInterval, clearInterval } = timers();
     this._timer = setInterval(() => { this.poll().catch(e => console.error(e)); }, 1000);
