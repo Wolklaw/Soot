@@ -230,10 +230,13 @@ export const Look = {
     this.current = { ...look, present };
     this.present = present;
     this.applied = nextApplied;
-    Services.prefs.setStringPref("soot.look.theme", look.theme);
-    Services.prefs.setBoolPref("soot.look.glitch", look.glitch);
-    Services.prefs.setBoolPref("soot.look.calm", !look.glitch || look.highContrast);
-    Services.prefs.setBoolPref("soot.look.motion", !look.animations);
+    // default branch: these describe SparkOS's look, so Gecko must not save them as the person's prefs.js values
+    const defaults = Services.prefs.getDefaultBranch("soot.look.");
+    for (const name of ["theme", "glitch", "calm", "motion"]) Services.prefs.clearUserPref("soot.look." + name);
+    defaults.setStringPref("theme", look.theme);
+    defaults.setBoolPref("glitch", look.glitch);
+    defaults.setBoolPref("calm", !look.glitch || look.highContrast);
+    defaults.setBoolPref("motion", !look.animations);
     for (const win of Services.wm.getEnumerator("navigator:browser")) this.mark(win);
   },
 

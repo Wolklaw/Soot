@@ -400,6 +400,18 @@ done(win.getComputedStyle(win.document.documentElement).getPropertyValue("--wn-a
 
         check("dark_registered", test_dark_registered)
 
+        # 6c. soot.look.* are published on the default branch, never saved as the person's own values
+        def test_look_prefs_default_branch():
+            write_atomic(cfg_path, json.dumps({"theme": "light", "glitch": False}))
+            wait_for(m, lambda x: x["applied"] == ["light", "calm"], timeout=3.5, label="light-calm-prefs")
+            user_set = m.chrome_eval(r"""
+const done = arguments[arguments.length - 1];
+done(["theme", "glitch", "calm", "motion"].map(n => Services.prefs.prefHasUserValue("soot.look." + n)));
+""")
+            assert user_set == [False, False, False, False], f"soot.look.* saved as user values: {user_set}"
+
+        check("look_prefs_default_branch", test_look_prefs_default_branch)
+
         # 7. Delete file -> back to defaults []
         def test_delete_file():
             os.remove(cfg_path)
