@@ -187,8 +187,10 @@ def check_sheets():
             if r < 4.5:
                 errors.append(f"{name}: --wn-on-accent {vals['--wn-on-accent']} on {acc} "
                               f"{vals[acc]} is {r:.2f}:1 (needs 4.5)")
-        if vals["--wn-on-accent"] not in ("#000000", "#ffffff"):
-            errors.append(f"{name}: --wn-on-accent must be black or white")
+        pal = {"dark.css": look_sheets.P.DARK, "light.css": look_sheets.P.LIGHT,
+               "hc-dark.css": look_sheets.P.DARK_HC, "hc-light.css": look_sheets.P.LIGHT_HC}[name]
+        if vals["--wn-on-accent"] != pal["ON_ACCENT"].lower():
+            errors.append(f"{name}: --wn-on-accent must be palettes.py ON_ACCENT {pal['ON_ACCENT']}")
     if errors:
         for e in errors:
             print("FAIL", e)

@@ -31,7 +31,7 @@
     --ch-b: #22d8ff !important;
     --wn-accent-hover: #8cf5e2 !important;
     --wn-accent-active: #8cf5e2 !important;
-    --wn-on-accent: #000000 !important;
+    --wn-on-accent: #02130f !important;
 
     --bg: #04090b !important;
     --panel: #0a1517 !important;
@@ -46,7 +46,7 @@
     --pink: #ff4d8d !important;
     --gold: #f4c95d !important;
     --accent-hover: #8cf5e2 !important;
-    --on-accent: #000000 !important;
+    --on-accent: #02130f !important;
 
     --in-content-page-color: var(--wn-text) !important;
     --text-color: var(--wn-text) !important;

@@ -7,7 +7,7 @@ truth). Run this after changing either file:
     python3 linux/look_sheets.py
 
 linux/look-test.py regenerates the sheets in memory and fails if the files on disk differ.
-On-accent is black or white, whichever gives the higher contrast on both accent colours.
+On-accent is the palette's own ON_ACCENT from palettes.py.
 """
 import os
 import sys
@@ -70,11 +70,8 @@ def contrast(a, b):
 
 
 def on_accent(pal):
-    """Black or white, whichever has the higher worst-case contrast on ACCENT and ACCENT_HOV."""
-    accents = (pal["ACCENT"], pal["ACCENT_HOV"])
-    black = min(contrast("#000000", a) for a in accents)
-    white = min(contrast("#ffffff", a) for a in accents)
-    return "#000000" if black >= white else "#ffffff"
+    """The palette's own ON_ACCENT (palettes.py), which reaches 4.5:1 on ACCENT and ACCENT_HOV."""
+    return pal["ON_ACCENT"]
 
 
 def values(pal):
